@@ -1,0 +1,57 @@
+spring:
+  cloud:
+    gateway:
+      #false关闭
+      enabled: true
+      routes:
+        - id: path_route
+          uri: https://baidu.com
+          predicates:
+            - Path=/baidu/**
+          filters:
+            # 关键配置：把 /baidu/xxx 重写为 /xxx（裁剪前缀）
+            - RewritePath=/baidu/(?<segment>.*), /$\{segment}
+            # 可选：如果想让所有 /baidu/xxx 都直接转发到百度首页，可改为：
+            # - RewritePath=/baidu/.*, /
+        - id: path_route2
+          uri: http://8.141.21.113/
+          predicates:
+            - Path=/xdq/**
+          filters:
+            # 关键配置：把 /xdq/xxx 重写为 /xxx（转发到目标服务器的根路径下）
+            - RewritePath=/xdq/(?<segment>.*), /$\{segment}
+        - id: name_route
+          uri: http://127.0.0.1:8080
+          predicates:
+            # 断言，匹配 /api/name/xxx
+            - Path=/api/name/**
+          filters:
+            # 添加请求头
+            - AddRequestHeader=X-Request-red, blue
+            # 添加请求参数
+            - AddRequestParameter=name, zhangsan
+            - name: CircuitBreaker
+              args:
+                name: myCircuitBreaker
+                fallbackUri: forward:/fallback
+        - id: xdq-fallback
+          uri: https://baidu.com
+          predicates:
+            # 断言，匹配 /api/name/xxx
+            - Path=/fallback
+          filters:
+            - RemoveRequestParameter=name
+            - RemoveRequestHeader=X-Request-red
+            # 修改这行：正确重写路径，将 /fallback 重写为 /
+            - RewritePath=/fallback, /
+            # 使用StripPrefix=1移除第一个路径段（即/fallback）
+            # - StripPrefix=1
+server:
+  port: 8888
+
+logging:
+  level:
+    org:
+      springframework:
+        cloud:
+          gateway: trace
