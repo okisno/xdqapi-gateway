@@ -48,6 +48,8 @@ spring:
             # - StripPrefix=1
 server:
   port: 8888
+  error:
+    path: /error
 
 logging:
   level:
